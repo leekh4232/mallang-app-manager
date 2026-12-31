@@ -74,6 +74,38 @@ public static class Win {
         EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) all.Add(h); return true; }, IntPtr.Zero);
         return all.ToArray();
     }
+    [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int n);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, string l);
+    [DllImport("kernel32")] static extern IntPtr GlobalAlloc(uint f, IntPtr n);
+    [DllImport("kernel32")] static extern IntPtr GlobalLock(IntPtr h);
+    [DllImport("kernel32")] static extern bool GlobalUnlock(IntPtr h);
+    static IntPtr Pair(int x, int y) { return (IntPtr)((y << 16) | (x & 0xffff)); }
+    public static void Click(IntPtr h, int x, int y) { PostMessageW(h, 0x201, (IntPtr)1, Pair(x, y)); PostMessageW(h, 0x202, IntPtr.Zero, Pair(x, y)); }
+    public static void Wheel(IntPtr h, int d) { PostMessageW(h, 0x20A, (IntPtr)(d << 16), IntPtr.Zero); }
+    public static void Tray(IntPtr h, int x, int y) { PostMessageW(h, 0x8002, Pair(x, y), (IntPtr)0x7B); }
+    // 파일을 창에 끌어다 놓은 것과 같은 알림
+    public static void Drop(IntPtr h, string file) {
+        var text = Encoding.Unicode.GetBytes(file + "\0\0"); var data = new byte[20 + text.Length];
+        data[0] = 20; data[16] = 1; text.CopyTo(data, 20);
+        var mem = GlobalAlloc(0x42, (IntPtr)data.Length); Marshal.Copy(data, 0, GlobalLock(mem), data.Length); GlobalUnlock(mem);
+        PostMessageW(h, 0x233, mem, IntPtr.Zero);
+    }
+    // 안쪽을 정해진 크기로 맞춘다
+    public static void Fit(IntPtr h, int w, int t) {
+        for (int i = 0; i < 2; i++) {
+            RECT o, c; GetWindowRect(h, out o); GetClientRect(h, out c);
+            SetWindowPos(h, IntPtr.Zero, 60, 0, w + (o.R - o.L) - c.R, t + (o.B - o.T) - c.B, 0x14);
+        }
+    }
+    // 제목 줄까지 있는 알림 창
+    public static string ShotFrame(IntPtr h, string file) {
+        RECT w, v; GetWindowRect(h, out w); DwmGetWindowAttribute(h, 9, out v, 16);
+        using (var all = new Bitmap(w.R - w.L, w.B - w.T)) {
+            using (var g = Graphics.FromImage(all)) { var dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+            using (var cut = all.Clone(new Rectangle(v.L - w.L, v.T - w.T, v.R - v.L, v.B - v.T), PixelFormat.Format32bppRgb)) cut.Save(file, ImageFormat.Png);
+        }
+        return (v.R - v.L) + "x" + (v.B - v.T);
+    }
     // 테두리를 뺀 창 안쪽
     public static string Shot(IntPtr h, string file) {
         RECT w, c; GetWindowRect(h, out w); GetClientRect(h, out c); var o = new POINT(); ClientToScreen(h, ref o);
