@@ -318,7 +318,7 @@ fn repo_rows(shared: &Shared, index: usize, path: Option<&Path>) -> Vec<Row> {
             tile: false,
         };
         rows.push(Row::Line);
-        rows.push(command(glyph::WINDOW, "hossam-repo-sync 열기", open));
+        rows.push(command(glyph::WINDOW, "Repo Sync 열기", open));
     }
     rows
 }
