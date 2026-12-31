@@ -47,12 +47,18 @@ function Shot($h, $name) {
 function Shot-Dialog($name) {
     $h = Window '#32770'
     Start-Sleep -Milliseconds 700
+    # 제목 줄을 눌러 앞에 있는 창으로 만든다.
+    $o = [Win+RECT]::new(); [Win]::GetWindowRect($h, [ref]$o) | Out-Null
+    [Win]::SetCursorPos($o.L + 300, $o.T + 25) | Out-Null
+    [Win]::mouse_event(2, 0, 0, 0, 0); [Win]::mouse_event(4, 0, 0, 0, 0)
+    [Win]::SetCursorPos(1900, 1000) | Out-Null
+    Start-Sleep -Milliseconds 700
     $size = [Win]::ShotFrame($h, "$out\$name.png")
     Write-Host "$name $size"
     $h
 }
 function Stop-App { Get-Process | Where-Object Path -like '*mallang-app-manager.exe' | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit() } }
-function Start-App($base, $width = 420, $height = 620, $config = $null, $state = $null) {
+function Start-App($base, $width = 420, $height = 612, $config = $null, $state = $null) {
     Stop-App
     $data = "$base\mallang-app-manager.data"
     New-Item -ItemType Directory $data -Force | Out-Null
@@ -96,6 +102,10 @@ Install-Language ko-KR | Out-Null
 Set-ItemProperty 'HKCU:\Control Panel\Desktop' PreferredUILanguages ([string[]]'ko-KR') -Type MultiString
 Set-WinUILanguageOverride ko-KR
 Set-Culture ko-KR
+Set-SystemPreferredUILanguage ko-KR
+Set-TimeZone 'Korea Standard Time'
+Write-Host "세션: $((Get-Process -Id $PID).SessionId) $env:USERNAME"
+query session | ForEach-Object { Write-Host "세션: $_" }
 Write-Host "화면 언어: $(pwsh -NoProfile -c '[Globalization.CultureInfo]::InstalledUICulture.Name + "" "" + [Globalization.CultureInfo]::CurrentUICulture.Name')"
 [Win]::Resize(1920, 1080) | Out-Null
 [Win]::SetScale(3) | Out-Null
@@ -113,6 +123,7 @@ $epub = gh release view -R leekh4232/mallang-text2epub --json tagName --jq .tagN
 Invoke-WebRequest https://download.sysinternals.com/files/ZoomIt.zip -OutFile "$down\z.zip"
 Invoke-WebRequest https://update.code.visualstudio.com/latest/win32-x64-archive/stable -OutFile "$down\v.zip"
 
+gh release download v0.2.8 -R leekh4232/mallang-text2epub -p Hossam-Text2Epub-windows-x64.exe -O "$down\t-old.exe"
 function Put-Apps($base, $all) {
     New-Item -ItemType Directory $base, "$base\Text2Epub" -Force | Out-Null
     Copy-Item $app "$base\mallang-app-manager.exe"
@@ -122,8 +133,9 @@ function Put-Apps($base, $all) {
     $exe = Get-ChildItem "$base\s" -Recurse -Filter '*SoriAmp.exe' | Select-Object -First 1
     Move-Item $exe.DirectoryName "$base\SoriAmp"
     $script:sori = "SoriAmp\$($exe.Name)"
-    Copy-Item "$down\t.exe" "$base\Text2Epub\말랑말랑 Text2Epub.exe"
+    Copy-Item ($all ? "$down\t.exe" : "$down\t-old.exe") "$base\Text2Epub\말랑말랑 Text2Epub.exe"
     if ($all) {
+        New-Item -ItemType Directory "$base\VSCode\data" -Force | Out-Null
         Unpack "$down\v.zip" "$base\VSCode"
         Unpack "$down\m.7z" "$base\m"
         $exe = Get-ChildItem "$base\m" -Recurse -Filter 'mpc-be64.exe' | Select-Object -First 1
@@ -132,6 +144,19 @@ function Put-Apps($base, $all) {
 }
 function App($id, $name, $path) { [ordered]@{ type = 'app'; id = $id; name = $name; path = $path } }
 $quiet = @{ updateCheck = 'manual' }
+
+# ── 접근성 정보: 릴리스와 고친 exe ──
+Scene '접근성' {
+    gh run download 52973036844 -R leekh4232/mallang-app-manager -D "$down\fixed"
+    $fixed = Get-ChildItem "$down\fixed" -Recurse -Filter mallang-app-manager-windows-x64.exe | Select-Object -First 1
+    foreach ($exe in $app, $fixed.FullName) {
+        $at = "$env:RUNNER_TEMP\uia-$((Hash $exe).Substring(0, 6))"; New-Item -ItemType Directory $at | Out-Null
+        Copy-Item $exe "$at\mallang-app-manager.exe"
+        $h = Start-App $at 420 612 @{ version = 1; settings = @{ updateCheck = 'manual' }; items = @(@{ type = 'app'; id = 'x'; name = '메모장'; path = 'C:\Windows\notepad.exe' }) }
+        $all = [Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+        foreach ($e in $all) { Write-Host "접근성: $((Hash $exe).Substring(0, 6)) '$($e.Current.Name)' $($e.Current.ControlType.ProgrammaticName) 사용 가능 $($e.Current.IsEnabled)" }
+    }
+}
 
 # ── 소개 페이지 ──
 New-Item -ItemType Directory 'C:\shots' -Force | Out-Null
@@ -150,6 +175,7 @@ $config = @{
     items = @((App n Notepad4 'Notepad4\Notepad4.exe'), (App v 'Visual Studio Code' 'VSCode\Code.exe'), (App z ZoomIt 'ZoomIt\ZoomIt.exe'),
         (App m MPC-BE 'MPC-BE\mpc-be64.exe'), (App s '말랑말랑 SoriAmp' $sori), (App t '말랑말랑 Text2Epub' 'Text2Epub\말랑말랑 Text2Epub.exe'))
     folders = @(@{ id = 'w'; name = '작업 저장소'; path = '작업'; openWith = 'repos' })
+    frequent = @{ pinned = @('n', 'v', 's') }
     sites = @(@{ id = 's1'; name = '앱 관리자 소개 페이지'; url = 'https://hossam.kr/apps/mallang-app-manager/' }, @{ id = 's2'; name = '파이썬 문서'; url = 'https://docs.python.org/ko/3/' })
 }
 $state = @{ version = 1; apps = @{ t = @{ installed = @{ version = $epub; sha256 = (Hash "$down\t.exe") } } } }
@@ -159,7 +185,7 @@ foreach ($mode in @('', 1), @('-dark', 0)) {
     if (-not (Test-Path $theme)) { New-Item $theme -Force | Out-Null }
     Set-ItemProperty $theme AppsUseLightTheme $mode[1] -Type DWord
     Scene "소개$tail" {
-        $h = Start-App $base 425 588 $config $state
+        $h = Start-App $base 425 612 $config $state
         Press $h '업데이트'
         Element $h '새 버전 다시 확인' | Out-Null
         Element $h '*개 업데이트' | Out-Null
@@ -204,14 +230,14 @@ $note = App n Notepad4 'Notepad4\Notepad4.exe'
 $task = @{ id = 'f'; name = '과제'; path = '연습자료\과제' }
 $home1 = @{ id = 's'; name = '앱 관리자 소개 페이지'; url = 'https://hossam.kr/apps/mallang-app-manager/' }
 $once = @{ version = 1; apps = @{ n = @{ runCount = 1; lastRun = '2026-12-31T10:00:00' } } }
-Scene 'p1' { $h = Start-App $base 420 620 @{ version = 1; settings = $quiet; items = @() }; Shot $h p1-first }
+Scene 'p1' { $h = Start-App $base 420 612 @{ version = 1; settings = $quiet; items = @() }; Shot $h p1-first }
 Scene 'p2' {
-    $h = Start-App $base 420 620 @{ version = 1; settings = $quiet; items = @($note) }; Shot $h p2-added
-    $h = Start-App $base 420 620 @{ version = 1; settings = $quiet; items = @($note) } $once; Shot $h p2-opened
+    $h = Start-App $base 420 612 @{ version = 1; settings = $quiet; items = @($note) }; Shot $h p2-added
+    $h = Start-App $base 420 612 @{ version = 1; settings = $quiet; items = @($note) } $once; Shot $h p2-opened
 }
 Scene 'p3' {
     $h = Start-App $base; Press $h '폴더 *개'; Shot $h p3-folder-empty
-    $h = Start-App $base 420 620 @{ version = 1; settings = $quiet; items = @($note); folders = @($task) }
+    $h = Start-App $base 420 612 @{ version = 1; settings = $quiet; items = @($note); folders = @($task) }
     Press $h '폴더 *개'; Shot $h p3-folder-added
     [Win]::Drop($h, "$base\연습자료\앱 관리자 소개 페이지.url")
     Element $h '추가' | Out-Null; Shot $h p3-site-form
@@ -219,7 +245,7 @@ Scene 'p3' {
 }
 Scene 'p4' {
     $h = Start-App $base
-    $e = Element $h '앱, 폴더, 사이트 검색'
+    $e = Elements $h | Where-Object hwnd | Select-Object -First 1
     [Win]::SendMessageW([IntPtr]$e.hwnd, 0xC, [IntPtr]0, 'ㄱㅈ') | Out-Null
     Shot $h p4-search
 }
@@ -261,7 +287,7 @@ $full = @{
     frequent = @{ pinned = @('n', 's', 't') }
 }
 Scene '둘러보기' {
-    $h = Start-App $base 420 620 $full @{ version = 1 }
+    $h = Start-App $base 420 612 $full @{ version = 1 }
     Press $h '업데이트'; Element $h '3개 업데이트' | Out-Null; Start-Sleep 2; Shot $h t-updates
     Press $h '뒤로'; Shot $h t-main
     [Win]::Tray($h, 900, 900); $m = Window 'HossamAppManager.Menu'; Shot $m f-tray
@@ -284,7 +310,7 @@ Scene '저장소' {
 }
 Scene '사이트' {
     $some = $full.Clone(); $some.items = @($note); $some.folders = @($task); $some.Remove('frequent'); $some.settings = $quiet
-    $h = Start-App $base 420 620 $some @{ version = 1 }; Press $h '사이트 *개'; Shot $h f-import-done
+    $h = Start-App $base 420 612 $some @{ version = 1 }; Press $h '사이트 *개'; Shot $h f-import-done
 }
 Stop-App
 if ($failed) { Write-Host "::error::찍지 못한 장면: $($failed -join ', ')"; exit 1 }
