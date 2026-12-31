@@ -78,6 +78,7 @@ try {
     '{"version":1,"apps":{"in":{"runCount":37,"lastRun":"2026-12-26T09:00:00"}}}' | Set-Content "$oldData\state.json" -Encoding utf8NoBOM
     $list = (Get-FileHash "$oldData\apps.json").Hash
 
+    if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
     Set-ItemProperty $run HossamAppManager "`"$oldExe`" --tray"
     if (-not (Test-Path $approved)) { New-Item $approved -Force | Out-Null }
     Set-ItemProperty $approved HossamAppManager ([byte[]](3, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8)) -Type Binary
