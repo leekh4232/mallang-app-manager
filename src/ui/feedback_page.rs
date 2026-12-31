@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     credential::CredentialManager,
     feedback::{Account, DeviceCode, Draft, Failure, Issue, Job, Login, Step, issues_page},
     store::Store,
@@ -82,7 +82,7 @@ impl FeedbackPage {
         let version = env!("CARGO_PKG_VERSION");
         Self {
             draft: Draft::default(),
-            about: format!("Hossam App Manager {version} · {}", windows_version()),
+            about: format!("말랑말랑 앱 관리자 {version} · {}", windows_version()),
             account: Arc::new(Account::new(CredentialManager)),
             asking: false,
             status: String::new(),

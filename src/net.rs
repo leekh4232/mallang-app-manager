@@ -167,7 +167,7 @@ fn open(method: PCWSTR, url: &str) -> Result<Request> {
         Some((server, port)) => (server, port.parse()?),
         None => (server, if secure { 443 } else { 80 }),
     };
-    let agent = HSTRING::from(concat!("HossamAppManager/", env!("CARGO_PKG_VERSION")));
+    let agent = HSTRING::from(concat!("mallang-app-manager/", env!("CARGO_PKG_VERSION")));
     let flags = if secure {
         WINHTTP_FLAG_SECURE
     } else {

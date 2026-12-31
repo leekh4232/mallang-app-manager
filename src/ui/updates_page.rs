@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     exe,
     install::{self, Busy},
     model::{self, Installed, Release, State},
@@ -433,7 +433,7 @@ impl UpdatesPage {
                 Some(_) => {}
             }
         }
-        add(selfupdate::ID, "Hossam App Manager");
+        add(selfupdate::ID, "말랑말랑 앱 관리자");
 
         let mut rows = Vec::new();
         for (heading, lines) in [

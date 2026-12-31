@@ -3,8 +3,8 @@ fn main() {
     println!("cargo:rerun-if-changed=app.manifest");
     println!("cargo:rerun-if-changed=assets/icon.ico");
     let mut res = winresource::WindowsResource::new();
-    res.set("ProductName", "Hossam App Manager")
-        .set("FileDescription", "Hossam App Manager")
+    res.set("ProductName", "말랑말랑 앱 관리자")
+        .set("FileDescription", "말랑말랑 앱 관리자")
         // 창과 트레이에서 이 번호로 아이콘을 찾는다(window.rs의 ICON_ID).
         .set_icon_with_id("assets/icon.ico", "1")
         .set_manifest_file("app.manifest");

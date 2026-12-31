@@ -56,7 +56,7 @@ impl Vault for CredentialManager {
     }
 
     fn save(&self, value: &str) -> Result<()> {
-        let comment = HSTRING::from("Hossam App Manager");
+        let comment = HSTRING::from("말랑말랑 앱 관리자");
         let item = CREDENTIALW {
             Type: CRED_TYPE_GENERIC,
             TargetName: PWSTR(TARGET.0.cast_mut()),

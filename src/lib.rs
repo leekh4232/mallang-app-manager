@@ -14,6 +14,7 @@ pub mod git;
 pub mod hotkey;
 pub mod install;
 pub mod launch;
+pub mod legacy;
 pub mod mcp;
 pub mod model;
 pub mod net;

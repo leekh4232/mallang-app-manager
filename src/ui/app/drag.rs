@@ -1,6 +1,6 @@
 //! 목록의 항목을 마우스로 끈다. 화면은 `panel/drag.rs`가 그린다.
 
-use hossam_app_manager::edit;
+use mallang_app_manager::edit;
 use windows::Win32::{
     Foundation::{HWND, POINT},
     UI::{

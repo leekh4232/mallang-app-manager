@@ -18,8 +18,8 @@ use crate::{
     net, paths,
 };
 
-pub const SELF_REPO: &str = "leekh4232/hossam-app-manager";
-const SELF_ASSET: &str = "hossam-app-manager-windows-x64.exe";
+pub const SELF_REPO: &str = "leekh4232/mallang-app-manager";
+const SELF_ASSET: &str = "mallang-app-manager-windows-x64.exe";
 const REPO_SYNC: &str = "leekh4232/hossam-repo-sync";
 
 /// 확인하고 설치하는 데 필요한 앱의 정보.

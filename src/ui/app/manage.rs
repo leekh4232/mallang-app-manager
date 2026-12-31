@@ -7,7 +7,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use hossam_app_manager::{
+use mallang_app_manager::{
     autostart::{self, Registered},
     catalog::{self, Entry, Kind},
     edit::{self, Draft},

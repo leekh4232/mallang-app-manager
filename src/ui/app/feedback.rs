@@ -2,7 +2,7 @@
 
 use std::{sync::Arc, thread};
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     feedback::{self, Failure, Github, Issue, Login, REVOKE_PAGE, Step},
     launch,
     store::Store,

@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use hossam_app_manager::backup::{self, Report};
+use mallang_app_manager::backup::{self, Report};
 
 use super::{
     app::{Action, Event, Notifier},

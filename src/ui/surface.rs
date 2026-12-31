@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use windows::Win32::Foundation::HWND;
 
-use hossam_app_manager::catalog::{Entry, Kind};
+use mallang_app_manager::catalog::{Entry, Kind};
 
 use super::{
     app::{Action, Shared},

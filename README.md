@@ -1,16 +1,16 @@
-# <img src="docs/assets/icon-64.png" width="32" height="32" alt=""> Hossam App Manager
+# <img src="docs/assets/icon-64.png" width="32" height="32" alt=""> 말랑말랑 앱 관리자
 
 휴대용 앱을 폴더째 들고 다니며 실행하고 업데이트하는 Windows 전용 앱 실행기입니다.
 
-**[최신 버전 내려받기](https://github.com/leekh4232/hossam-app-manager/releases/latest/download/hossam-app-manager-windows-x64.exe)** · [소개 페이지](https://hossam.kr/apps/hossam-app-manager/) · [그림으로 배우는 사용법](https://hossam.kr/apps/hossam-app-manager/manual.html)
+**[최신 버전 내려받기](https://github.com/leekh4232/mallang-app-manager/releases/latest/download/mallang-app-manager-windows-x64.exe)** · [소개 페이지](https://hossam.kr/apps/mallang-app-manager/) · [그림으로 배우는 사용법](https://hossam.kr/apps/mallang-app-manager/manual.html)
 
 ## AI로 쓰기
 
-Claude Code 같은 AI에게 말하면 이 앱에 등록된 앱을 찾아 열고, 새 버전으로 업데이트합니다. HAM은 이 앱을 줄여 부르는 이름입니다.
+Claude Code 같은 AI에게 말하면 이 앱에 등록된 앱을 찾아 열고, 새 버전으로 업데이트합니다. 부를 때는 "앱 관리자"라고 하면 됩니다.
 
-- "HAM에서 Notepad4 열어 줘"
-- "HAM에 등록된 앱 중에 새 버전이 나온 것을 모두 업데이트해 줘"
-- "이 폴더를 HAM에 등록해 줘"
+- "앱 관리자에서 Notepad4 열어 줘"
+- "앱 관리자에 등록된 앱 중에 새 버전이 나온 것을 모두 업데이트해 줘"
+- "이 폴더를 앱 관리자에 등록해 줘"
 
 ### 연결 방식
 
@@ -37,8 +37,8 @@ Claude Code, Claude 데스크톱, Codex는 설정 화면의 단추로 등록합�
 
 ## 설치
 
-1. 내려받은 exe를 휴대용 앱이 모여 있는 폴더에 넣습니다. 이름은 `HossamAppManager.exe`로 바꿔 두면 알아보기 쉽습니다.
-2. 실행합니다. 설정은 exe 옆의 `HossamAppManager.data` 폴더에 저장됩니다.
+1. 내려받은 exe를 휴대용 앱이 모여 있는 폴더에 넣습니다. 이름은 `mallang-app-manager.exe`로 바꿔 두면 알아보기 쉽습니다.
+2. 실행합니다. 설정은 exe 옆의 `mallang-app-manager.data` 폴더에 저장됩니다.
 3. 지울 때는 AI 제어의 "등록"과 설정의 "Windows에 로그인할 때 켜기"를 해제하고, "불편한 점 보내기"에서 GitHub에 로그인했으면 로그아웃한 뒤, 프로그램을 끝내고 exe와 데이터 폴더를 지웁니다.
 
 Windows 10 이상 64비트에서 동작합니다. 코드 서명이 없어 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. 이 저장소의 릴리스에서 받은 파일이 맞으면 "추가 정보"를 누르고 "실행"을 선택하세요.
@@ -56,14 +56,14 @@ Windows 10 이상 64비트에서 동작합니다. 코드 서명이 없어 처음
 - **단축키와 자동 실행:** 창, 메뉴, 항목마다 전역 단축키를 지정합니다. 이 프로그램을 켤 때 함께 실행할 앱도 고를 수 있습니다.
 - **화면 읽기 지원:** 내레이터로 단추와 목록을 읽고 누를 수 있습니다.
 - **PStart 가져오기:** exe를 `PStart.xml`이 있는 폴더에 넣고 처음 실행하면 앱 목록을 가져올지 묻습니다. 원본은 바꾸지 않습니다.
-- **도움말:** 트레이 메뉴의 "도움말"이나 설정 화면 아래쪽 "도움말"의 "사용법"을 누르면 [그림으로 배우는 사용법](https://hossam.kr/apps/hossam-app-manager/manual.html)이 브라우저에서 열립니다.
+- **도움말:** 트레이 메뉴의 "도움말"이나 설정 화면 아래쪽 "도움말"의 "사용법"을 누르면 [그림으로 배우는 사용법](https://hossam.kr/apps/mallang-app-manager/manual.html)이 브라우저에서 열립니다.
 - **불편한 점 보내기:** 설정 화면 아래쪽의 "불편한 점 보내기"에서 제목과 내용을 적어 전송하면 이 저장소의 공개 이슈로 등록합니다. 처음 보낼 때 브라우저에서 GitHub에 로그인하며, 로그인 정보는 데이터 폴더가 아니라 Windows 자격 증명 관리자에만 보관합니다.
 - **폴더 백업:** 주 창의 "폴더 백업"에서 exe가 있는 폴더를 통째로 압축합니다. 결과 exe를 다른 PC에서 실행하면 그대로 풀립니다.
 
 명령줄에서도 백업할 수 있습니다.
 
 ```powershell
-HossamAppManager.exe --backup
+mallang-app-manager.exe --backup
 ```
 
 | 백업 옵션 | 하는 일 |
@@ -102,7 +102,7 @@ Windows 10 이상, [Rust](https://rustup.rs), Visual Studio Build Tools의 "C++�
 cargo build --release
 ```
 
-결과 파일은 `target\release\HossamAppManager.exe`입니다.
+결과 파일은 `target\release\mallang-app-manager.exe`입니다.
 
 ## 라이선스
 

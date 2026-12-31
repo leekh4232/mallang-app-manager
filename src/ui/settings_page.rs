@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     autostart::{self, Registered},
     model::UpdateCheck,
 };

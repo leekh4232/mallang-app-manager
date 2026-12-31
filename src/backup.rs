@@ -26,10 +26,11 @@ use crate::{
     exe::same_path,
     install::retry,
     paths,
-    store::{BACKUP_DIR, DATA_DIR},
+    store::{BACKUP_DIR, DATA_DIR, OLD_DATA_DIR},
 };
 
 /// ZIP 주석의 시작. 뒤에 원래 폴더 이름이 붙는다. 이 표시로 백업 exe인지 구분한다.
+/// 전에 만든 백업도 알아보게 바꾸지 않는다.
 const MARK: &str = "HossamAppManager backup:";
 /// 이보다 크면 Windows가 exe로 실행하지 못할 수 있다.
 pub const MAX_EXE_SIZE: u64 = (1 << 31) - 1;
@@ -98,12 +99,11 @@ pub const SSH_DIR: &str = ".ssh";
 pub const VSCODE_DATA_DIR: &str = "VSCode/data";
 
 fn default_exclude() -> Vec<String> {
-    vec![
-        SSH_DIR.into(),
-        format!("{DATA_DIR}/{BACKUP_DIR}"),
-        // 내려받는 중인 새 버전.
-        format!("{DATA_DIR}/update"),
-    ]
+    let data = [DATA_DIR, OLD_DATA_DIR].into_iter().flat_map(|dir| {
+        // update에는 내려받는 중인 새 버전이 있다.
+        [BACKUP_DIR, "update"].map(|name| format!("{dir}/{name}"))
+    });
+    [SSH_DIR.into()].into_iter().chain(data).collect()
 }
 
 /// `앱폴더이름_yymmdd.exe`
@@ -552,7 +552,7 @@ mod tests {
 
     fn sample(root: &Path) -> PathBuf {
         let source = root.join("내 앱");
-        put(&source, "HossamAppManager.exe", "MZ 프로그램");
+        put(&source, "mallang-app-manager.exe", "MZ 프로그램");
         put(&source, "모두의 프린터/a.txt", "가나다");
         put(&source, ".ssh/id_ed25519", "비밀");
         put(&source, "VSCode/Code.exe", "code");
@@ -565,7 +565,7 @@ mod tests {
         Options {
             source: source.into(),
             output: root.join("out/백업.exe"),
-            stub: Some(source.join("HossamAppManager.exe")),
+            stub: Some(source.join("mallang-app-manager.exe")),
             exclude: default_exclude(),
             empty: vec![VSCODE_DATA_DIR.into()],
         }
@@ -592,7 +592,7 @@ mod tests {
             Some("내 앱")
         );
         assert_eq!(
-            embedded_folder_name(&source.join("HossamAppManager.exe")),
+            embedded_folder_name(&source.join("mallang-app-manager.exe")),
             None
         );
 
@@ -680,7 +680,7 @@ mod tests {
         let target = root.path().join("복원");
         extract(&options.output, &target, &mut |_| true).unwrap();
         assert_eq!(report.files, 1);
-        assert!(target.join("HossamAppManager.exe").exists());
+        assert!(target.join("mallang-app-manager.exe").exists());
     }
 
     #[test]

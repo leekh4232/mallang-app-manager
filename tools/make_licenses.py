@@ -32,7 +32,7 @@ for package in sorted(packages, key=lambda x: x["name"]):
         texts.setdefault(file.read_text("utf8").replace("\r\n", "\n").strip(), []).append(title)
 
 line = "=" * 72
-parts = ["Hossam App Manager에 포함된 오픈소스 소프트웨어의 라이선스입니다."]
+parts = ["말랑말랑 앱 관리자에 포함된 오픈소스 소프트웨어의 라이선스입니다."]
 for text, names in texts.items():
     parts.append("\n".join([line, *dict.fromkeys(names), line, "", text]))
 Path("THIRD-PARTY-LICENSES.txt").write_text("\n\n".join(parts) + "\n", "utf8", newline="\n")

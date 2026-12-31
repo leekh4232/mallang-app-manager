@@ -133,7 +133,7 @@ pub(crate) fn git(repo: &Path, args: &[&str]) -> Result<String> {
         // ssh는 물을 창을 띄우지 못하면 바로 실패한다. 없는 프로그램을 적지 않으면 Windows의 ssh는
         // 보이지 않는 콘솔에 묻고 끝없이 기다린다.
         .env("SSH_ASKPASS_REQUIRE", "force")
-        .env("SSH_ASKPASS", r"C:\hossam-app-manager\no-askpass")
+        .env("SSH_ASKPASS", r"C:\mallang-app-manager\no-askpass")
         .stdin(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
         .output()

@@ -19,17 +19,23 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-use crate::{install, model::Release, net, store::Store};
+use crate::{
+    install,
+    model::Release,
+    net,
+    store::{CONFIG, Store},
+};
 
 /// 이 프로그램을 가리키는 id. 다른 항목의 id에는 '*'가 들어갈 수 없다.
 pub const ID: &str = "*";
 /// 새 버전을 켤 때 붙이는 옵션.
 pub const FLAG: &str = "--updated";
 
+/// 0.1.15까지의 버전이 이 이름으로 기다리므로 바꾸지 않는다.
 const READY: PCWSTR = w!(r"Local\HossamAppManager.Ready");
 /// 새 버전이 이 시간(밀리초) 안에 켜지지 않으면 되돌린다.
 const LIMIT: u32 = 20_000;
-const DATA: [&str; 2] = ["apps.json", "state.json"];
+const DATA: [&str; 2] = [CONFIG, "state.json"];
 
 fn work(store: &Store) -> PathBuf {
     store.data_dir().join("update").join("self")
@@ -93,7 +99,9 @@ pub fn switch(store: &Store, exe: &Path, show: bool) -> Result<()> {
         install::shift(&old, exe)?;
         return Err(error).context("새 exe를 넣지 못했습니다");
     }
-    let Err(error) = start(exe, show) else {
+    let mut args = vec![FLAG.to_string()];
+    args.extend((!show).then(|| "--tray".into()));
+    let Err(error) = start(exe, &args) else {
         return Ok(());
     };
     let restore = || -> Result<()> {
@@ -115,14 +123,13 @@ pub fn switch(store: &Store, exe: &Path, show: bool) -> Result<()> {
     Err(error.context("새 버전이 켜지지 않아 이전 버전으로 되돌렸습니다"))
 }
 
-/// 새 버전을 켜고 화면까지 준비했다고 알릴 때까지 기다린다.
-fn start(exe: &Path, show: bool) -> Result<()> {
+/// exe를 켜고 화면까지 준비했다고 알릴 때까지 기다린다.
+pub(crate) fn start(exe: &Path, args: &[String]) -> Result<()> {
     // SAFETY: 이름은 정적 문자열이고 핸들은 이 함수가 끝날 때까지 살아 있다.
     unsafe {
         let ready = CreateEventW(None, true, false, READY)?;
         let result = (|| {
-            let tray = (!show).then_some("--tray");
-            let mut child = Command::new(exe).arg(FLAG).args(tray).spawn()?;
+            let mut child = Command::new(exe).args(args).spawn()?;
             let handles = [ready, HANDLE(child.as_raw_handle())];
             match WaitForMultipleObjects(&handles, false, LIMIT) {
                 WAIT_OBJECT_0 => Ok(()),
@@ -139,7 +146,7 @@ fn start(exe: &Path, show: bool) -> Result<()> {
     }
 }
 
-/// 새 버전이 정상으로 켜졌다고 이전 버전에 알린다.
+/// 정상으로 켜졌다고 `start`로 켠 쪽에 알린다.
 pub fn ready() {
     // SAFETY: 기다리는 쪽이 없으면 열리지 않는다.
     unsafe {
@@ -150,8 +157,12 @@ pub fn ready() {
     }
 }
 
-/// 지난 업데이트가 남긴 파일을 지운다.
-pub fn clean(store: &Store, exe: &Path) {
-    let _ = fs::remove_file(old_exe(exe));
+/// 지난 업데이트가 남긴 파일을 지운다. 업데이트하기 전부터 열려 있던 AI 대화의 중계 프로세스가
+/// 쓰고 있어 남은 것이 있으면 `false`.
+pub fn clean(store: &Store, exes: &[PathBuf]) -> bool {
+    let old = exes.iter().map(|exe| old_exe(exe));
+    let left = old.filter(|old| fs::remove_file(old).is_err() && old.exists());
+    let left = left.count() > 0;
     let _ = fs::remove_dir_all(work(store));
+    !left && !work(store).exists()
 }

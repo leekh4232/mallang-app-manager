@@ -16,10 +16,13 @@ use crate::{
     update::Listings,
 };
 
-pub const DATA_DIR: &str = "HossamAppManager.data";
+pub const DATA_DIR: &str = "mallang-app-manager.data";
+/// 0.1.15까지 쓰던 이름.
+pub const OLD_DATA_DIR: &str = "HossamAppManager.data";
 pub const BACKUP_DIR: &str = "backup";
 const FEEDBACK: &str = "feedback-draft.json";
 const RELEASES: &str = "releases.json";
+pub const CONFIG: &str = "apps.json";
 
 pub struct Store {
     base: PathBuf,
@@ -36,20 +39,36 @@ impl Store {
     }
 
     pub fn data_dir(&self) -> PathBuf {
-        self.base.join(DATA_DIR)
+        let (new, old) = (self.base.join(DATA_DIR), self.base.join(OLD_DATA_DIR));
+        // 옮기기 전이거나 옮기지 못했으면 옛 폴더를 그대로 쓴다.
+        if old.is_dir() && !new.join(CONFIG).exists() {
+            old
+        } else {
+            new
+        }
+    }
+
+    pub fn uses_old_dir(&self) -> bool {
+        self.data_dir() != self.base.join(DATA_DIR)
+    }
+
+    /// 데이터 폴더를 지금 이름으로 바꾼다. 실패하면 옛 폴더가 그대로 남는다.
+    pub fn rename_data(&self) -> std::io::Result<()> {
+        let (old, new) = (self.base.join(OLD_DATA_DIR), self.base.join(DATA_DIR));
+        retry(|| fs::rename(&old, &new))
     }
 
     /// 아직 저장한 적이 없으면 `None`.
     pub fn load_config(&self) -> Result<Option<Config>> {
-        let config: Option<Config> = self.read("apps.json")?;
+        let config: Option<Config> = self.read(CONFIG)?;
         if let Some(config) = &config {
-            check_version("apps.json", config.version)?;
+            check_version(CONFIG, config.version)?;
         }
         Ok(config)
     }
 
     pub fn save_config(&self, config: &Config) -> Result<()> {
-        self.write("apps.json", config)
+        self.write(CONFIG, config)
     }
 
     /// 읽을 수 없는 내용이면 옆으로 치우고 직전 내용이나 빈 기록으로 시작한다. 그때는 알릴 글도 준다.

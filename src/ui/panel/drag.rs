@@ -1,6 +1,6 @@
 //! 항목을 끌어 순서를 바꾸거나 "자주 쓰는 앱"에 넣는 동안의 화면.
 
-use hossam_app_manager::catalog::{self, Entry, Kind};
+use mallang_app_manager::catalog::{self, Entry, Kind};
 
 use super::{COLUMNS, Page, Panel, Row, RowKind, TILE};
 use crate::ui::{

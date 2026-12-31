@@ -752,7 +752,7 @@ mod tests {
                 .contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code")
         );
         let (url, headers, body) = calls.last().unwrap();
-        assert!(url.ends_with("/repos/leekh4232/hossam-app-manager/issues"));
+        assert!(url.ends_with("/repos/leekh4232/mallang-app-manager/issues"));
         assert!(headers.contains("Authorization: Bearer ghu_new"));
         let sent: Value = serde_json::from_str(body).unwrap();
         let wanted = json!({ "title": "제목", "body": format!("내용\n\n---\n\n{ABOUT}") });

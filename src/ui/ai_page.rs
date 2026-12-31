@@ -1,6 +1,6 @@
 //! 주 창의 AI 제어 설정과 AI 요청 기록.
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     ai::{Grade, LOG_LIMIT, Record, Task},
     connect::{Client, State},
     launch,

@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     catalog::Kind,
     edit, git, launch,
     model::{self, OpenWith, UpdateCheck},

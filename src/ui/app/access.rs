@@ -8,7 +8,7 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     autostart::Registered,
     catalog::Kind,
     connect::State,
@@ -104,7 +104,7 @@ pub fn announce_on(window: HWND, text: &str) {
             NotificationKind_Other,
             NotificationProcessing_ImportantMostRecent,
             &BSTR::from(text),
-            &BSTR::from("HossamAppManager"),
+            &BSTR::from("mallang-app-manager"),
         );
     }
 }
@@ -498,7 +498,7 @@ impl IRawElementProviderSimple_Impl for Root_Impl {
         }
         let name = with(|app| {
             if self.hwnd() == app.menu.ui.hwnd {
-                "Hossam App Manager 메뉴".to_string()
+                "말랑말랑 앱 관리자 메뉴".to_string()
             } else if self.hwnd() == app.ask.ui.hwnd {
                 let ask = app.ask.ask.as_ref();
                 let text = ask.map(|ask| format!("AI 요청, {}, {}", ask.title, ask.note));
@@ -506,7 +506,7 @@ impl IRawElementProviderSimple_Impl for Root_Impl {
             } else if app.panel.page == Page::Main {
                 app.panel.title().into()
             } else {
-                format!("Hossam App Manager, {}", app.panel.title())
+                format!("말랑말랑 앱 관리자, {}", app.panel.title())
             }
         });
         Ok(VARIANT::from(&*name.unwrap_or_default()))

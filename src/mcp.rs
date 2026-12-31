@@ -45,7 +45,7 @@ const INSTRUCTIONS: &str = "사용자의 Windows PC에 있는 앱 실행기다. 
     사용자가 거부한 요청은 되풀이하지 않는다.";
 
 pub const OFF: &str =
-    "AI 제어가 꺼져 있습니다. 사용자가 Hossam App Manager의 설정 > AI 제어에서 켜야 합니다.";
+    "AI 제어가 꺼져 있습니다. 사용자가 말랑말랑 앱 관리자의 설정 > AI 제어에서 켜야 합니다.";
 
 /// 상주 중인 앱이 켜지기를 기다리는 시간.
 const STARTING: Duration = Duration::from_secs(20);
@@ -104,7 +104,7 @@ fn forward(
     match pipe::read_line(&pipe, ANSWER_LIMIT, keep)? {
         Some(answer) => Ok(Some(serde_json::from_str(&answer)?)),
         None if stop.load(Ordering::Relaxed) => Ok(None),
-        None => bail!("Hossam App Manager가 답하기 전에 종료되었습니다."),
+        None => bail!("말랑말랑 앱 관리자가 답하기 전에 종료되었습니다."),
     }
 }
 
@@ -120,7 +120,7 @@ fn start(name: &str, exe: &Path, stop: &AtomicBool) -> Result<std::fs::File> {
         .stderr(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW.0)
         .spawn()
-        .context("Hossam App Manager를 켜지 못했습니다")?;
+        .context("말랑말랑 앱 관리자를 켜지 못했습니다")?;
     let begin = Instant::now();
     while begin.elapsed() < STARTING && !stop.load(Ordering::Relaxed) {
         thread::sleep(Duration::from_millis(100));
@@ -129,7 +129,7 @@ fn start(name: &str, exe: &Path, stop: &AtomicBool) -> Result<std::fs::File> {
         }
     }
     bail!(
-        "Hossam App Manager에 연결하지 못했습니다. 다른 폴더에 있는 Hossam App Manager가 켜져 \
+        "말랑말랑 앱 관리자에 연결하지 못했습니다. 다른 폴더에 있는 말랑말랑 앱 관리자가 켜져 \
          있으면 먼저 종료해야 합니다."
     )
 }
@@ -276,8 +276,8 @@ fn greet(
 
 fn answer(method: &str, params: &Value, modern: bool) -> Option<Value> {
     let server = json!({
-        "name": "hossam-app-manager",
-        "title": "Hossam App Manager",
+        "name": "mallang-app-manager",
+        "title": "말랑말랑 앱 관리자",
         "version": env!("CARGO_PKG_VERSION"),
     });
     Some(match method {

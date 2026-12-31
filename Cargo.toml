@@ -1,14 +1,14 @@
 [package]
-name = "hossam-app-manager"
-version = "0.1.15"
+name = "mallang-app-manager"
+version = "0.1.16"
 edition = "2024"
 description = "Windows 전용 휴대용 앱 실행기"
-repository = "https://github.com/leekh4232/hossam-app-manager"
+repository = "https://github.com/leekh4232/mallang-app-manager"
 license = "AGPL-3.0-only"
 publish = false
 
 [[bin]]
-name = "HossamAppManager"
+name = "mallang-app-manager"
 path = "src/main.rs"
 
 [profile.release]

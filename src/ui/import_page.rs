@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     bookmarks::{self, Source},
     edit,
     model::Config,

@@ -17,11 +17,12 @@ use std::{
     path::{Path, PathBuf},
     rc::Rc,
     sync::mpsc::{Receiver, Sender, channel},
+    thread,
     time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result};
-use hossam_app_manager::{
+use mallang_app_manager::{
     ai::Task,
     backup::Report,
     catalog::{self, Entry, Kind},
@@ -30,7 +31,7 @@ use hossam_app_manager::{
     exe,
     feedback::TITLE_MAX,
     hotkey::Command,
-    launch,
+    launch, legacy,
     model::{Browser, Config, OpenWith, Permit, State},
     paths, selfupdate,
     store::Store,
@@ -105,6 +106,7 @@ const ICON_ID: PCWSTR = PCWSTR(std::ptr::without_provenance(1));
 /// 이 프로그램 자신의 아이콘을 담는 이름. 항목의 id에는 '*'가 들어갈 수 없다.
 pub const EXE_ICON: &str = selfupdate::ID;
 
+/// 0.1.15까지의 버전과 함께 켜지지 않고 서로의 창을 찾도록, 이 이름들과 `SingleInstance`의 이름은 바꾸지 않는다.
 const PANEL_CLASS: PCWSTR = w!("HossamAppManager.Panel");
 const MENU_CLASS: PCWSTR = w!("HossamAppManager.Menu");
 const ASK_CLASS: PCWSTR = w!("HossamAppManager.Ask");
@@ -127,7 +129,7 @@ const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
 const MK_LBUTTON: usize = 1;
 
 /// 도움말로 여는 사용법 페이지.
-const HELP_PAGE: &str = "https://hossam.kr/apps/hossam-app-manager/manual.html";
+const HELP_PAGE: &str = "https://hossam.kr/apps/mallang-app-manager/manual.html";
 
 /// 1번은 업데이트 확인, 2번은 끌기가 쓴다.
 const RETRY_TRAY: usize = 3;
@@ -435,7 +437,7 @@ pub fn run(store: Store, exe: PathBuf, start: Start, auto_run: bool) -> Result<O
         let panel = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             PANEL_CLASS,
-            w!("Hossam App Manager"),
+            w!("말랑말랑 앱 관리자"),
             PANEL_STYLE,
             0,
             0,
@@ -449,7 +451,7 @@ pub fn run(store: Store, exe: PathBuf, start: Start, auto_run: bool) -> Result<O
         let menu = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             MENU_CLASS,
-            w!("Hossam App Manager 메뉴"),
+            w!("말랑말랑 앱 관리자 메뉴"),
             WS_POPUP,
             0,
             0,
@@ -568,7 +570,7 @@ pub fn run(store: Store, exe: PathBuf, start: Start, auto_run: bool) -> Result<O
             update_all,
             next: None,
         };
-        app.load_icons(&app.shared.list, vec![(EXE_ICON.into(), exe)]);
+        app.load_icons(&app.shared.list, vec![(EXE_ICON.into(), exe.clone())]);
         APP.with(|slot| *slot.borrow_mut() = Some(app));
 
         dialog::set_owner(Some(panel));
@@ -593,8 +595,9 @@ pub fn run(store: Store, exe: PathBuf, start: Start, auto_run: bool) -> Result<O
         }
         updates::start_timer();
         ai::start_server();
+        selfupdate::ready();
+        thread::spawn(move || legacy::settle(&exe));
         if updated {
-            selfupdate::ready();
             let title = concat!("버전 ", env!("CARGO_PKG_VERSION"), "로 바꿨습니다");
             let text = "문제가 있으면 소개 페이지에서 이전 버전을 받을 수 있습니다.";
             balloon(true, title, text, Action::ShowPanel);
@@ -1532,7 +1535,7 @@ fn tray(message: NOTIFY_ICON_MESSAGE, fill: impl FnOnce(&mut NOTIFYICONDATAW)) -
 fn add_tray_icon() {
     let fill = |data: &mut NOTIFYICONDATAW| {
         data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
-        fill_text(&mut data.szTip, "Hossam App Manager");
+        fill_text(&mut data.szTip, "말랑말랑 앱 관리자");
     };
     // 늦게 처리되어 이미 들어가 있으면 더하기는 실패하고 바꾸기는 된다.
     if tray(NIM_ADD, fill) || tray(NIM_MODIFY, fill) {

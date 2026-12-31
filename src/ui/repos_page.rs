@@ -10,7 +10,7 @@ use std::{
     thread,
 };
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     git::{self, Repo, Status},
     sync::{self, Grade, Mode, Outcome, Stop},
 };

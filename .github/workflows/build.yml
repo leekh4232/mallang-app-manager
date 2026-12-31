@@ -12,7 +12,9 @@ permissions:
   contents: read
 
 env:
-  ASSET: hossam-app-manager-windows-x64.exe
+  ASSET: mallang-app-manager-windows-x64.exe
+  # 0.1.15까지의 자체 업데이트가 받는 이름. 같은 exe를 이 이름으로도 올린다.
+  OLD_ASSET: hossam-app-manager-windows-x64.exe
 
 jobs:
   build:
@@ -40,22 +42,32 @@ jobs:
         shell: bash
         run: |
           mkdir -p smoke/apps smoke/out
-          cp target/release/HossamAppManager.exe smoke/apps/
+          cp target/release/mallang-app-manager.exe smoke/apps/
           echo ok > smoke/apps/파일.txt
           echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"}}}}' |
-            smoke/apps/HossamAppManager.exe --mcp | grep -q list_items
-          smoke/apps/HossamAppManager.exe --backup --quiet --out-dir smoke/out
+            smoke/apps/mallang-app-manager.exe --mcp | grep -q list_items
+          smoke/apps/mallang-app-manager.exe --backup --quiet --out-dir smoke/out
           MSYS2_ARG_CONV_EXCL='*' smoke/out/*.exe /y "/target:$(cygpath -w smoke/back)"
           diff -r smoke/apps/파일.txt "$(find smoke/back -name 파일.txt)"
+      - name: 0.1.15의 자료 이어받기 확인
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $old = "$env:RUNNER_TEMP\0.1.15.exe"
+          Invoke-WebRequest "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v0.1.15/$env:OLD_ASSET" -OutFile $old
+          tools/handover_test.ps1 -Old $old -New target/release/mallang-app-manager.exe
       - name: 결과 파일 준비
         shell: bash
         run: |
           mkdir dist
-          cp target/release/HossamAppManager.exe "dist/$ASSET"
-          cd dist && sha256sum "$ASSET" > "$ASSET.sha256"
+          cd dist
+          for name in "$ASSET" "$OLD_ASSET"; do
+            cp ../target/release/mallang-app-manager.exe "$name"
+            sha256sum "$name" > "$name.sha256"
+          done
       - uses: actions/upload-artifact@v7
         with:
-          name: hossam-app-manager-windows
+          name: mallang-app-manager-windows
           path: dist/
           if-no-files-found: error
 
@@ -68,7 +80,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: hossam-app-manager-windows
+          name: mallang-app-manager-windows
           path: dist
       - name: 릴리스 만들기
         run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

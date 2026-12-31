@@ -6,9 +6,9 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use hossam_app_manager::{
+use mallang_app_manager::{
     backup::{self, Report},
-    install, mcp, model, paths, pstart, selfupdate,
+    install, legacy, mcp, model, paths, pstart, selfupdate,
     store::Store,
 };
 
@@ -45,12 +45,20 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
                 return Ok(ExitCode::SUCCESS);
             };
             let updated = matches!(start, ui::Start::Updated { .. });
-            if !updated {
-                selfupdate::clean(&store, &exe);
+            let clean = !updated && legacy::clean(&store, &exe);
+            let broken = install::recover_all(&store);
+            for text in &broken {
+                dialog::warning(is_quiet(args), text);
             }
-            for text in install::recover_all(&store) {
-                dialog::warning(is_quiet(args), &text);
-            }
+            // 되돌리지 못한 업데이트의 기록에는 데이터 폴더의 경로가 들어 있다.
+            let only = if updated || !broken.is_empty() {
+                Some(only)
+            } else {
+                carry_over(&store, &exe, args, clean, only)?
+            };
+            let Some(only) = only else {
+                return Ok(ExitCode::SUCCESS);
+            };
             // PStart에서 막 옮겼으면 그 앱들은 PStart가 이미 실행했을 수 있다.
             let imported = first_run(&store).unwrap_or_else(|error| {
                 dialog::error(false, &format!("{error:#}"));
@@ -76,6 +84,28 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Some(other) => bail!("알 수 없는 옵션입니다: {other}"),
+    }
+}
+
+/// 옛 이름으로 쓰던 것을 지금 이름으로 이어 쓴다. 다른 exe가 이어받았으면 `None`.
+fn carry_over(
+    store: &Store,
+    exe: &Path,
+    args: &[String],
+    clean: bool,
+    only: ui::SingleInstance,
+) -> Result<Option<ui::SingleInstance>> {
+    let Some(new) = legacy::successor(store, exe, clean) else {
+        if clean {
+            legacy::move_data(store);
+        }
+        return Ok(Some(only));
+    };
+    // 이어받는 exe가 실행 중 표시를 차지할 수 있게 놓아준다.
+    drop(only);
+    match legacy::hand_over(exe, &new, args) {
+        Ok(()) => Ok(None),
+        Err(_) => ui::SingleInstance::claim(false),
     }
 }
 

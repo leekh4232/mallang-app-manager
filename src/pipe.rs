@@ -42,12 +42,13 @@ use windows::{
     core::{HSTRING, PWSTR},
 };
 
-use crate::exe;
+use crate::{exe, legacy};
 
 /// 확인하는 간격. 사람이 느끼지 못할 만큼 짧게 둔다.
 const STEP: Duration = Duration::from_millis(15);
 
 /// 폴더마다 다른 이름을 쓴다. 다른 폴더에 있는 이 앱과 섞이지 않는다.
+/// 업데이트하기 전부터 열려 있던 AI 대화가 이 이름으로 연결하므로 바꾸지 않는다.
 pub fn name(base: &Path) -> String {
     let base = base.canonicalize().unwrap_or_else(|_| base.into());
     let hash = Sha256::digest(base.to_string_lossy().to_lowercase());
@@ -165,7 +166,7 @@ pub fn connect(name: &str, server: &Path) -> Result<Option<File>> {
                 // SAFETY: 방금 연 파이프의 핸들이다.
                 unsafe { GetNamedPipeServerProcessId(HANDLE(file.as_raw_handle()), &mut id)? };
                 let found = exe::image(id).unwrap_or_default();
-                if !exe::same_path(&found, server) {
+                if !legacy::same_app(&found, server) {
                     bail!(
                         "다른 프로그램이 이 앱의 연결 이름을 쓰고 있어 요청을 보내지 않았습니다."
                     );

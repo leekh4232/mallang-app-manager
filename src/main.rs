@@ -1,6 +1,4 @@
 #![windows_subsystem = "windows"]
-// exe 이름을 HossamAppManager로 쓰기 위한 예외
-#![allow(non_snake_case)]
 
 mod commands;
 mod dialog;

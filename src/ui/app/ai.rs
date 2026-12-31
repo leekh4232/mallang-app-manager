@@ -13,7 +13,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use hossam_app_manager::{
+use mallang_app_manager::{
     ai::{self, Call, Grade, Record, Reply, Request, Task},
     catalog::{self, Entry, Kind},
     connect::{self, Client, Places, State},
@@ -854,7 +854,7 @@ pub fn check_done() {
                 };
                 if id == selfupdate::ID {
                     lines.push(format!(
-                        "Hossam App Manager 자신: {now} → {new} (사용자가 앱에서 직접 업데이트)"
+                        "말랑말랑 앱 관리자 자신: {now} → {new} (사용자가 앱에서 직접 업데이트)"
                     ));
                 } else {
                     lines.push(format!("{id} ({}): {now} → {new}", name(&id)));

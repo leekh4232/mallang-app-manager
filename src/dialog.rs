@@ -30,9 +30,9 @@ use windows::{
     core::{HSTRING, w},
 };
 
-use hossam_app_manager::backup;
+use mallang_app_manager::backup;
 
-const TITLE: &str = "Hossam App Manager";
+const TITLE: &str = "말랑말랑 앱 관리자";
 
 /// 주 창. 알림 창이 떠 있는 동안 누르지 못하게 한다. 없으면 0.
 static OWNER: AtomicIsize = AtomicIsize::new(0);

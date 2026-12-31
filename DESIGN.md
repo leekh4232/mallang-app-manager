@@ -1,4 +1,4 @@
-# Hossam App Manager 설계
+# 말랑말랑 앱 관리자 설계
 
 PStart를 대체하고, 등록한 앱을 한 번에 업데이트하고, AI가 MCP로 제어할 수 있는 Windows 전용 휴대용 실행기의 설계입니다. **7단계까지 구현해 첫 버전을 공개했습니다.**
 
@@ -220,7 +220,7 @@ hossam-repo-sync를 앱으로 등록해 두면 저장소의 오른쪽 메뉴에�
 1. 하루에 한 번 이 앱의 GitHub 릴리스를 확인하고, 새 버전이 있으면 업데이트 화면에 다른 앱과 함께 보여 줍니다.
 2. "업데이트"를 누르면 새 exe를 데이터 폴더에 받습니다.
 3. 릴리스에 게시된 SHA-256과 비교합니다. 다르면 멈추고 파일을 지웁니다.
-4. 현재 exe의 이름을 `HossamAppManager.exe.old`로 바꾸고, 새 exe를 원래 이름으로 바꿉니다. Windows는 실행 중인 exe의 이름 변경을 허용하므로 별도 업데이트 프로그램이 필요 없습니다.
+4. 현재 exe의 이름을 `mallang-app-manager.exe.old`로 바꾸고, 새 exe를 원래 이름으로 바꿉니다. Windows는 실행 중인 exe의 이름 변경을 허용하므로 별도 업데이트 프로그램이 필요 없습니다.
 5. 새 버전을 켜고, 창이 준비됐다는 신호를 받으면 이전 버전을 끝냅니다. 20초 안에 신호가 없거나 새 버전이 먼저 꺼지면 이전 버전으로 되돌리고 그 이유를 알립니다.
 6. 이전 exe는 다음 실행이 정상일 때 지웁니다.
 
@@ -262,7 +262,7 @@ VSCodeUpdater를 지울 때 기존 시작 프로그램 등록(`VSCodePortableUpd
 ### 연결 구조
 
 ```text
-AI 프로그램 ──stdio──▶ HossamAppManager.exe --mcp ──명명된 파이프──▶ 상주 중인 앱
+AI 프로그램 ──stdio──▶ mallang-app-manager.exe --mcp ──명명된 파이프──▶ 상주 중인 앱
 (Claude 등)            (AI가 켜고 끄는 중계 역할)                      (실제 동작, 승인 창)
 ```
 
@@ -284,7 +284,7 @@ AI 프로그램 ──stdio──▶ HossamAppManager.exe --mcp ──명명된 
 | 그 밖의 프로그램 | "설정 복사"로 붙여 넣을 JSON을 제공 |
 
 - 설정 파일을 읽을 수 없으면 고치지 않고 알립니다.
-- 다른 폴더의 HAM이 등록되어 있으면 "바꾸기"를 보여 줍니다. 폴더를 옮긴 뒤에는 이 단추로 경로를 고칩니다.
+- 다른 폴더의 이 앱이 등록되어 있으면 "바꾸기"를 보여 줍니다. 폴더를 옮긴 뒤에는 이 단추로 경로를 고칩니다.
 
 ### 제공하는 도구와 권한
 
@@ -344,7 +344,7 @@ AI가 읽은 웹 페이지나 문서에 악성 지시가 숨어 있을 수 있�
 
 ## 데이터: JSON
 
-exe 옆에 `HossamAppManager.data` 폴더를 두고 파일을 나눕니다.
+exe 옆에 `mallang-app-manager.data` 폴더를 두고 파일을 나눕니다.
 
 | 파일 | 내용 | 바뀌는 때 |
 |---|---|---|
@@ -390,7 +390,7 @@ exe 옆에 `HossamAppManager.data` 폴더를 두고 파일을 나눕니다.
     { "id": "workspace", "name": "workspace", "path": "%USERPROFILE%\\workspace", "openWith": "repos" }
   ],
   "sites": [
-    { "id": "ham", "name": "소개 페이지", "url": "https://hossam.kr/apps/hossam-app-manager/", "group": "내 사이트", "browser": "edge" }
+    { "id": "ham", "name": "소개 페이지", "url": "https://hossam.kr/apps/mallang-app-manager/", "group": "내 사이트", "browser": "edge" }
   ],
   "frequent": { "pinned": ["notepad4"] }
 }
@@ -481,9 +481,9 @@ exe 옆에 `HossamAppManager.data` 폴더를 두고 파일을 나눕니다.
 
 | 항목 | 내용 |
 |---|---|
-| 저장소 | `leekh4232/hossam-app-manager`, 공개 |
-| 소개 페이지 | `leekh4232/hossam-main` 저장소의 `apps/hossam-app-manager` 폴더, GitHub Pages |
-| 주소 | `https://hossam.kr/apps/hossam-app-manager/` |
+| 저장소 | `leekh4232/mallang-app-manager`, 공개 |
+| 소개 페이지 | `leekh4232/hossam-main` 저장소의 `apps/mallang-app-manager` 폴더, GitHub Pages |
+| 주소 | `https://hossam.kr/apps/mallang-app-manager/` |
 | 소개 페이지 내용 | 화면 사진, 주요 기능, 내려받기, MCP 연결 방법, 첫 실행 경고 안내 |
 
 ### 자동 빌드: GitHub Actions
@@ -499,7 +499,7 @@ exe 옆에 `HossamAppManager.data` 폴더를 두고 파일을 나눕니다.
 
 ### 공개할 때 주의할 점
 
-- **`apps/hossam-app-manager`에는 소개 페이지 파일만 둡니다.** 이 폴더의 파일은 소개 페이지 주소로도 공개됩니다.
+- **`apps/mallang-app-manager`에는 소개 페이지 파일만 둡니다.** 이 폴더의 파일은 소개 페이지 주소로도 공개됩니다.
 - **소개 페이지는 마지막 단계에서 만듭니다.** 실제 화면 사진과 내려받을 파일이 있어야 하기 때문입니다.
 - 코드 서명이 없으면 처음 실행할 때 "Windows의 PC 보호" 경고가 뜰 수 있습니다.
 

@@ -1,6 +1,6 @@
 //! 주 창의 항목 추가와 편집 화면.
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     catalog::{Entry, Kind},
     edit::Draft,
     model::{Browser, OpenWith},

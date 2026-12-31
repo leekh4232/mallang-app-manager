@@ -4,7 +4,7 @@ pub mod drag;
 
 use std::rc::Rc;
 
-use hossam_app_manager::catalog::{self, Entry, Kind};
+use mallang_app_manager::catalog::{self, Entry, Kind};
 use windows::Win32::Foundation::HWND;
 
 use super::{
@@ -201,7 +201,7 @@ impl Panel {
 
     pub fn title(&self) -> &'static str {
         match self.page {
-            Page::Main => "Hossam App Manager",
+            Page::Main => "말랑말랑 앱 관리자",
             Page::Backup => "폴더 백업",
             Page::Form => self.form.as_ref().map_or("", FormPage::title),
             Page::Settings => "설정",
@@ -222,7 +222,7 @@ impl Panel {
                     let area = rect(12.0, 11.0, 18.0, 18.0);
                     self.ui.canvas.image(EXE_ICON, pixels, area);
                 }
-                ("Hossam App Manager", 38.0)
+                ("말랑말랑 앱 관리자", 38.0)
             }
             _ => {
                 let area = rect(4.0, 4.0, 40.0, 32.0);

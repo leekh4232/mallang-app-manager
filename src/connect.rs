@@ -11,10 +11,12 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
-use crate::{exe, install::retry};
+use crate::{exe, install::retry, legacy};
 
 /// AI 프로그램의 설정에 적는 이름.
-pub const NAME: &str = "hossam-app-manager";
+pub const NAME: &str = "mallang-app-manager";
+/// 0.1.15까지 쓰던 이름.
+const OLD_NAME: &str = "hossam-app-manager";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Client {
@@ -128,16 +130,41 @@ impl Places {
         }
     }
 
-    /// JSON 설정에 등록된 이 앱의 내용.
-    fn server(&self, client: Client) -> Option<Value> {
+    /// JSON 설정에 등록된 MCP 서버.
+    fn servers(&self, client: Client) -> Option<Map<String, Value>> {
         let text = fs::read_to_string(self.file(client)).ok()?;
         let mut config: Value = serde_json::from_str(bare(&text)).ok()?;
-        let server = config.get_mut("mcpServers")?.get_mut(NAME)?.take();
-        server.is_object().then_some(server)
+        match config.get_mut("mcpServers")?.take() {
+            Value::Object(servers) => Some(servers),
+            _ => None,
+        }
     }
 
-    fn state(&self, client: Client, exe: &Path) -> State {
-        let command = if client == Client::Codex {
+    /// JSON 설정에 등록된 이 앱의 내용.
+    fn server(&self, client: Client) -> Option<Value> {
+        let mut servers = self.servers(client)?;
+        let server = [NAME, OLD_NAME]
+            .iter()
+            .find_map(|name| servers.shift_remove(*name));
+        server.filter(Value::is_object)
+    }
+
+    /// 이 이름으로 등록되어 있는가.
+    fn has(&self, client: Client, name: &str) -> bool {
+        if client != Client::Codex {
+            return self
+                .servers(client)
+                .is_some_and(|servers| servers.contains_key(name));
+        }
+        has_table(
+            &fs::read_to_string(self.file(client)).unwrap_or_default(),
+            name,
+        )
+    }
+
+    /// 등록된 명령. 등록되지 않았으면 `None`, 이 앱이 적은 형식이 아니면 `Some(None)`.
+    fn command(&self, client: Client) -> Option<Option<String>> {
+        if client == Client::Codex {
             let text = fs::read_to_string(self.file(client)).unwrap_or_default();
             let found = section(&text);
             found.map(|(start, end)| toml_command(&text[start..end]))
@@ -147,8 +174,11 @@ impl Places {
                 ours.then(|| server["command"].as_str().map(String::from))
                     .flatten()
             })
-        };
-        match command {
+        }
+    }
+
+    fn state(&self, client: Client, exe: &Path) -> State {
+        match self.command(client) {
             None => State::No,
             Some(Some(path)) if exe::same_path(Path::new(&path), exe) => State::Yes,
             Some(_) => State::Elsewhere,
@@ -175,13 +205,18 @@ impl Places {
                 }
             }
             Client::ClaudeDesktop => self.edit_json(|servers| {
+                servers.shift_remove(OLD_NAME);
                 servers.insert(NAME.into(), entry(exe));
             })?,
             Client::Codex => {
                 self.edit_toml(Some(exe))?;
             }
         }
-        // 조직의 규칙 등으로 오류 없이 무시될 수 있어 실제로 들어갔는지 본다.
+        self.confirm(client, exe)
+    }
+
+    /// 조직의 규칙 등으로 오류 없이 무시될 수 있어 실제로 들어갔는지 본다.
+    fn confirm(&self, client: Client, exe: &Path) -> Result<()> {
         if self.state(client, exe) != State::Yes {
             bail!("{}의 설정에 등록되지 않았습니다.", client.title());
         }
@@ -190,12 +225,86 @@ impl Places {
 
     pub fn remove(&self, client: Client) -> Result<()> {
         match client {
-            Client::ClaudeCode => self.claude(&["remove", "--scope", "user", NAME]),
+            Client::ClaudeCode => {
+                let old = self.has(client, OLD_NAME);
+                if old {
+                    self.claude(&["remove", "--scope", "user", OLD_NAME])?;
+                }
+                if !old || self.has(client, NAME) {
+                    self.claude(&["remove", "--scope", "user", NAME])?;
+                }
+                Ok(())
+            }
             Client::ClaudeDesktop => self.edit_json(|servers| {
                 servers.shift_remove(NAME);
+                servers.shift_remove(OLD_NAME);
             }),
             Client::Codex => self.edit_toml(None),
         }
+    }
+
+    /// 옛 이름이나 옛 exe로 등록한 것을 지금 이름의 `exe`로 옮긴다. 다른 폴더의 앱을 가리키는 것은
+    /// 그대로 둔다. 옮기지 못해도 옛 등록이 남아 그대로 동작한다.
+    pub fn adopt(&self, exe: &Path) {
+        for (client, state) in self.find(exe) {
+            let ours = self.command(client).flatten();
+            let ours = ours.is_some_and(|path| legacy::same_app(Path::new(&path), exe));
+            if ours && (state != State::Yes || self.has(client, OLD_NAME)) {
+                let _ = self.rename(client, exe);
+            }
+        }
+    }
+
+    /// 사용자가 덧붙인 설정(env 등)을 지키면서 이름과 경로만 바꾼다.
+    fn rename(&self, client: Client, exe: &Path) -> Result<()> {
+        if client == Client::Codex {
+            return self.rename_toml(exe);
+        }
+        let mut server = self.server(client).context("등록된 내용이 없습니다.")?;
+        server["command"] = exe.to_string_lossy().into();
+        if client == Client::ClaudeDesktop {
+            return self.edit_json(|servers| {
+                servers.shift_remove(OLD_NAME);
+                servers.insert(NAME.into(), server);
+            });
+        }
+        if !self.has(client, NAME) {
+            let text = server.to_string();
+            self.claude(&["add-json", "--scope", "user", NAME, &text])?;
+            // 새 등록이 실제로 들어간 뒤에 옛것을 지운다.
+            self.confirm(client, exe)?;
+        } else if self.state(client, exe) != State::Yes {
+            return self.add(client, exe);
+        }
+        self.claude(&["remove", "--scope", "user", OLD_NAME])
+    }
+
+    fn rename_toml(&self, exe: &Path) -> Result<()> {
+        let path = self.file(Client::Codex);
+        let text = read(&path)?;
+        if has_table(&text, NAME) {
+            return self.edit_toml(Some(exe));
+        }
+        let own = format!("mcp_servers.{OLD_NAME}");
+        let mut inside = false;
+        let mut new = String::new();
+        for line in text.split_inclusive('\n') {
+            if let Some(name) = table(line) {
+                inside = name == own;
+                if is_ours(&name) {
+                    new += &line.replacen(OLD_NAME, NAME, 1);
+                    continue;
+                }
+            }
+            let key = line.split_once('=').map(|(key, _)| key.trim());
+            if inside && key == Some("command") {
+                let end = &line[line.trim_end().len()..];
+                new += &(command_line(exe) + end);
+            } else {
+                new += line;
+            }
+        }
+        write(&path, &new)
     }
 
     /// Claude Code의 설정은 대화마다 바뀌는 큰 파일이라 직접 고치지 않고 Claude Code에 맡긴다.
@@ -262,7 +371,7 @@ impl Places {
             // 승인과 업데이트를 기다릴 수 있게 시간을 늘린다. 기본값은 1분이다.
             let lines = [
                 format!("[mcp_servers.{NAME}]"),
-                format!("command = {}", json!(exe.to_string_lossy())),
+                command_line(exe),
                 "args = [\"--mcp\"]".into(),
                 "tool_timeout_sec = 1800".into(),
             ];
@@ -272,6 +381,10 @@ impl Places {
         }
         write(&path, &text)
     }
+}
+
+fn command_line(exe: &Path) -> String {
+    format!("command = {}", json!(exe.to_string_lossy()))
 }
 
 fn entry(exe: &Path) -> Value {
@@ -319,10 +432,20 @@ fn table(line: &str) -> Option<String> {
     Some(name.replace(['"', '\'', ' '], ""))
 }
 
+/// 이 앱의 표나 그 아래 표이면 거기에 적힌 이 앱의 이름.
+fn owner(name: &str) -> Option<&'static str> {
+    let rest = name.strip_prefix("mcp_servers.")?;
+    let own = rest.split('.').next()?;
+    [NAME, OLD_NAME].into_iter().find(|name| *name == own)
+}
+
+fn has_table(text: &str, own: &str) -> bool {
+    let mut names = text.lines().filter_map(table);
+    names.any(|name| owner(&name) == Some(own))
+}
+
 fn is_ours(name: &str) -> bool {
-    let rest = name.strip_prefix("mcp_servers.");
-    let rest = rest.and_then(|rest| rest.strip_prefix(NAME));
-    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    owner(name).is_some()
 }
 
 /// 이 앱의 표가 아닌 곳에 이 앱의 설정이 있거나 mcp_servers가 한 줄로 적혀 있다.
@@ -396,8 +519,8 @@ mod tests {
         }
     }
 
-    const EXE: &str = r"C:\내 앱\HossamAppManager.exe";
-    const OTHER: &str = r"D:\HossamAppManager.exe";
+    const EXE: &str = r"C:\내 앱\mallang-app-manager.exe";
+    const OTHER: &str = r"D:\mallang-app-manager.exe";
 
     #[test]
     fn 설치된_것만_찾는다() {
@@ -517,6 +640,48 @@ mod tests {
         let log = fs::read_to_string(bin.join("log.txt")).unwrap();
         let steps: Vec<_> = log.lines().map(str::trim).collect();
         assert_eq!(steps, ["remove", "add", "add-json"]);
+    }
+
+    #[test]
+    fn 옛_이름으로_된_등록을_덧붙인_설정까지_옮긴다() {
+        let dir = tempfile::tempdir().unwrap();
+        let places = places(dir.path());
+        let (exe, old) = (
+            dir.path().join("a.exe"),
+            dir.path().join("HossamAppManager.exe"),
+        );
+        let server = json!({"command": old, "args": ["--mcp"], "env": {"A": "1"}});
+
+        let desktop = dir.path().join(r"Roaming\Claude");
+        fs::create_dir_all(&desktop).unwrap();
+        let desktop = desktop.join("claude_desktop_config.json");
+        let config = json!({"mcpServers": {"b": {}, OLD_NAME: server}});
+        fs::write(&desktop, config.to_string()).unwrap();
+
+        fs::create_dir(dir.path().join(".codex")).unwrap();
+        let codex = dir.path().join(r".codex\config.toml");
+        let toml = |name: &str, exe: &Path| {
+            format!(
+                "a = 1\r\n[mcp_servers.{name}]\r\ncommand = {}\r\nargs = [\"--mcp\"]\r\n# 설명\r\n\
+                 [mcp_servers.{name}.env]\r\ncommand = \"그대로\"\r\n[mcp_servers.b]\r\ncommand = 'b'\r\n",
+                json!(exe)
+            )
+        };
+        fs::write(&codex, toml(OLD_NAME, &old)).unwrap();
+
+        // 다른 폴더의 앱은 건드리지 않는다.
+        places.adopt(&dir.path().join("sub").join("a.exe"));
+        assert_eq!(fs::read_to_string(&codex).unwrap(), toml(OLD_NAME, &old));
+
+        places.adopt(&exe);
+        let text = fs::read_to_string(&desktop).unwrap();
+        let config: Value = serde_json::from_str(&text).unwrap();
+        let mut moved = server.clone();
+        moved["command"] = json!(exe);
+        assert_eq!(config, json!({"mcpServers": {"b": {}, NAME: moved}}));
+        assert_eq!(fs::read_to_string(&codex).unwrap(), toml(NAME, &exe));
+        let states = [Client::ClaudeDesktop, Client::Codex].map(|x| (x, State::Yes));
+        assert_eq!(places.find(&exe), states);
     }
 
     #[test]

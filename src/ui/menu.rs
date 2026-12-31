@@ -6,7 +6,7 @@ use std::{
     time::Instant,
 };
 
-use hossam_app_manager::{
+use mallang_app_manager::{
     catalog::{self, Entry, Kind},
     model::OpenWith,
     sync::Mode,
