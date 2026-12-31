@@ -20,7 +20,7 @@ use crate::{
 
 pub const SELF_REPO: &str = "leekh4232/mallang-app-manager";
 const SELF_ASSET: &str = "mallang-app-manager-windows-x64.exe";
-const REPO_SYNC: &str = "leekh4232/hossam-repo-sync";
+const REPO_SYNC: [&str; 2] = ["leekh4232/mallang-repo-sync", "leekh4232/hossam-repo-sync"];
 
 /// 확인하고 설치하는 데 필요한 앱의 정보.
 #[derive(Debug, Clone)]
@@ -72,12 +72,22 @@ fn known(file: &str) -> Option<Update> {
                 &["config.yaml", "*.kv", "plugins", "logs"],
             )
         },
+        "mallang-soriamp.exe" => github(
+            "leekh4232/mallang-soriamp",
+            "mallang-soriamp-Windows-*.zip",
+            &["*.ini"],
+        ),
         "hossam soriamp.exe" | "soriamp.exe" => github(
             "leekh4232/hossam-soriamp",
             "Hossam-SoriAmp-Windows-*.zip",
             &["*.ini"],
         ),
         // 아래 두 앱은 켜질 때나 스스로 업데이트할 때 받은 파일의 이름을 바꾼다.
+        "말랑말랑 text2epub.exe" | "mallang-text2epub-windows-x64.exe" => github(
+            "leekh4232/mallang-text2epub",
+            "mallang-text2epub-windows-x64.exe",
+            &[],
+        ),
         "hossam text2epub.exe"
         | "hossam-text2epub-windows-x64.exe"
         | "txt2epub-windows-x64.exe" => github(
@@ -85,31 +95,56 @@ fn known(file: &str) -> Option<Update> {
             "Hossam-Text2Epub-windows-x64.exe",
             &[],
         ),
-        "hossam repo sync.exe" | "hossam-repo-sync.exe" | "hossam-repo-sync-windows-x64.exe" => {
-            github(REPO_SYNC, "", &[])
+        "mallang-repo-sync.exe" | "mallang-repo-sync-windows-x64.exe" => {
+            github(REPO_SYNC[0], "mallang-repo-sync-windows-x64.exe", &[])
         }
-        // 창을 닫아도 사이트를 띄우는 hsm.exe는 남는다.
-        "hossam site manager.exe" => Update {
-            helpers: vec!["hsm.exe".into()],
-            ..github(
-                "leekh4232/hossam-site-manager",
-                "hossam-site-manager-windows-x64.zip",
-                &[],
-            )
-        },
+        // 릴리스에 새 이름의 exe도 함께 있어 받을 파일을 적어 둔다.
+        "hossam repo sync.exe" | "hossam-repo-sync.exe" | "hossam-repo-sync-windows-x64.exe" => {
+            github(REPO_SYNC[1], "hossam-repo-sync-windows-x64.exe", &[])
+        }
+        "mallang-site-manager-window.exe" => site_manager(github(
+            "leekh4232/mallang-site-manager",
+            "mallang-site-manager-windows-x64.zip",
+            &[],
+        )),
+        "hossam site manager.exe" => site_manager(github(
+            "leekh4232/hossam-site-manager",
+            "hossam-site-manager-windows-x64.zip",
+            &[],
+        )),
+        "mallang-firewall-gui.exe" => github(
+            "leekh4232/mallang-firewall",
+            "mallang-firewall-windows-x64.zip",
+            &[],
+        ),
         "hossam-firewall-gui.exe" => github(
             "leekh4232/hossam-firewall",
             "hossam-firewall-windows-x64.zip",
             &[],
         ),
-        "hossam-firewall.exe" => github(
-            "leekh4232/hossam-firewall",
-            "hossam-firewall-cli-windows-x64.zip",
+        // 이 묶음에는 옛 이름의 exe도 들어 있다.
+        "mallang-firewall.exe" | "hossam-firewall.exe" => github(
+            "leekh4232/mallang-firewall",
+            "mallang-firewall-cli-windows-x64.zip",
             &[],
         ),
         _ if glob("autohotkey_*_setup.exe", &name) => github("AutoHotkey/AutoHotkey", "", &[]),
         _ => return None,
     })
+}
+
+/// 창을 닫아도 사이트를 띄우는 관리자는 남는다. 옛 이름의 묶음에는 두 이름이 다 들어 있다.
+fn site_manager(update: Update) -> Update {
+    let helpers = [
+        "mallang-site-manager.exe",
+        "mallang-site-manager-background.exe",
+        "hsm.exe",
+        "hsm-background.exe",
+    ];
+    Update {
+        helpers: helpers.map(String::from).into(),
+        ..update
+    }
 }
 
 /// 확인할 수 있는 앱이면 그 정보.
@@ -169,10 +204,13 @@ pub fn known_text(path: &str) -> Option<String> {
     known_path(path).map(|update| to_text(Some(&update)))
 }
 
-/// Hossam Repo Sync인가. 바로 가기나 스크립트로 등록한 것은 경로에 든 이름으로 알아본다.
+/// 말랑말랑 Repo Sync인가. 바로 가기나 스크립트로 등록한 것은 경로에 든 이름으로 알아본다.
 pub fn is_repo_sync(path: &str) -> bool {
-    known_path(path).is_some_and(|update| update.repo == REPO_SYNC)
-        || path.to_lowercase().contains("hossam-repo-sync")
+    let lower = path.to_lowercase();
+    known_path(path).is_some_and(|update| REPO_SYNC.contains(&&*update.repo))
+        || ["mallang-repo-sync", "hossam-repo-sync"]
+            .iter()
+            .any(|name| lower.contains(name))
 }
 
 /// 편집 화면에 적은 글을 읽는다. 같은 곳이면 손으로 적어 둔 나머지 설정을 지킨다.
@@ -757,24 +795,64 @@ mod tests {
     }
 
     #[test]
-    fn 호쌤_앱의_출처와_받을_파일을_옛_이름으로도_찾는다() {
+    fn 말랑말랑_앱의_출처와_받을_파일을_옛_이름으로도_찾는다() {
+        let soriamp: &[&str] = &[
+            "Hossam-SoriAmp-0.6.0.zip",
+            "Hossam-SoriAmp-Windows-0.6.0.zip",
+            "Hossam-SoriAmp-Windows-0.6.0.zip.sha256",
+            "mallang-soriamp-0.6.0.zip",
+            "mallang-soriamp-Windows-0.6.0.zip",
+            "mallang-soriamp-Windows-0.6.0.zip.sha256",
+        ];
+        let text2epub: &[&str] = &[
+            "Hossam-Text2Epub-macos-arm64.zip",
+            "Hossam-Text2Epub-windows-x64.exe",
+            "mallang-text2epub-macos-arm64.zip",
+            "mallang-text2epub-windows-x64.exe",
+            "txt2epub-windows-x64.exe",
+        ];
+        let repo_sync: &[&str] = &[
+            "hossam-repo-sync-macos-arm64.zip",
+            "hossam-repo-sync-windows-arm64.exe",
+            "hossam-repo-sync-windows-x64.exe",
+            "mallang-repo-sync-macos-arm64.zip",
+            "mallang-repo-sync-windows-arm64.exe",
+            "mallang-repo-sync-windows-x64.exe",
+        ];
+        let site_manager: &[&str] = &[
+            "hossam-site-manager-macos-arm64.zip",
+            "hossam-site-manager-windows-x64.zip",
+            "mallang-site-manager-macos-arm64.zip",
+            "mallang-site-manager-windows-x64.zip",
+        ];
         let firewall: &[&str] = &[
-            "hossam-firewall-cli-macos-arm64.zip",
-            "hossam-firewall-cli-windows-x64.zip",
-            "hossam-firewall-macos-arm64.zip",
-            "hossam-firewall-windows-x64.zip",
+            "mallang-firewall-cli-macos-arm64.zip",
+            "mallang-firewall-cli-windows-x64.zip",
+            "mallang-firewall-macos-arm64.zip",
+            "mallang-firewall-windows-x64.zip",
             "SHA256SUMS.txt",
         ];
-        let apps: [(&str, &[&str], &[&str], &str); 6] = [
+        let apps: [(&str, &[&str], &[&str], &str); 10] = [
+            (
+                "leekh4232/mallang-soriamp",
+                &["mallang-soriamp.exe"],
+                soriamp,
+                "mallang-soriamp-Windows-0.6.0.zip",
+            ),
             (
                 "leekh4232/hossam-soriamp",
                 &["Hossam SoriAmp.exe", "SoriAmp.exe"],
+                soriamp,
+                "Hossam-SoriAmp-Windows-0.6.0.zip",
+            ),
+            (
+                "leekh4232/mallang-text2epub",
                 &[
-                    "Hossam-SoriAmp-0.5.1.zip",
-                    "Hossam-SoriAmp-Windows-0.5.1.zip",
-                    "Hossam-SoriAmp-Windows-0.5.1.zip.sha256",
+                    "말랑말랑 Text2Epub.exe",
+                    "mallang-text2epub-windows-x64.exe",
                 ],
-                "Hossam-SoriAmp-Windows-0.5.1.zip",
+                text2epub,
+                "mallang-text2epub-windows-x64.exe",
             ),
             (
                 "leekh4232/hossam-text2epub",
@@ -783,46 +861,48 @@ mod tests {
                     "Hossam-Text2Epub-windows-x64.exe",
                     "txt2epub-windows-x64.exe",
                 ],
-                &[
-                    "Hossam-Text2Epub-macos-arm64.zip",
-                    "Hossam-Text2Epub-windows-x64.exe",
-                    "txt2epub-windows-x64.exe",
-                ],
+                text2epub,
                 "Hossam-Text2Epub-windows-x64.exe",
             ),
             (
-                "leekh4232/hossam-repo-sync",
+                REPO_SYNC[0],
+                &["mallang-repo-sync.exe", "mallang-repo-sync-windows-x64.exe"],
+                repo_sync,
+                "mallang-repo-sync-windows-x64.exe",
+            ),
+            (
+                REPO_SYNC[1],
                 &[
                     "Hossam Repo Sync.exe",
                     "hossam-repo-sync.exe",
                     "hossam-repo-sync-windows-x64.exe",
                 ],
-                &[
-                    "hossam-repo-sync-macos-arm64.zip",
-                    "hossam-repo-sync-windows-x64.exe",
-                ],
+                repo_sync,
                 "hossam-repo-sync-windows-x64.exe",
+            ),
+            (
+                "leekh4232/mallang-site-manager",
+                &["mallang-site-manager-window.exe"],
+                site_manager,
+                "mallang-site-manager-windows-x64.zip",
             ),
             (
                 "leekh4232/hossam-site-manager",
                 &["Hossam Site Manager.exe"],
-                &[
-                    "hossam-site-manager-macos-arm64.zip",
-                    "hossam-site-manager-windows-x64.zip",
-                ],
+                site_manager,
                 "hossam-site-manager-windows-x64.zip",
             ),
             (
-                "leekh4232/hossam-firewall",
-                &["hossam-firewall-gui.exe"],
+                "leekh4232/mallang-firewall",
+                &["mallang-firewall-gui.exe"],
                 firewall,
-                "hossam-firewall-windows-x64.zip",
+                "mallang-firewall-windows-x64.zip",
             ),
             (
-                "leekh4232/hossam-firewall",
-                &["hossam-firewall.exe"],
+                "leekh4232/mallang-firewall",
+                &["mallang-firewall.exe", "hossam-firewall.exe"],
                 firewall,
-                "hossam-firewall-cli-windows-x64.zip",
+                "mallang-firewall-cli-windows-x64.zip",
             ),
         ];
         for (repo, locals, released, wanted) in apps {
@@ -831,11 +911,12 @@ mod tests {
                 assert_eq!(spec.repo, repo);
                 let asset = choose(&assets(released), &spec.asset, local).unwrap();
                 assert_eq!(asset.name, wanted, "{local}");
-                assert_eq!(is_repo_sync(local), repo == REPO_SYNC, "{local}");
+                assert_eq!(is_repo_sync(local), REPO_SYNC.contains(&repo), "{local}");
             }
         }
         assert!(is_repo_sync(r"D:\apps\Hossam Repo Sync.exe"));
         assert!(is_repo_sync(r"D:\apps\hossam-repo-sync.lnk"));
+        assert!(is_repo_sync(r"D:\apps\mallang-repo-sync.lnk"));
     }
 
     #[test]
