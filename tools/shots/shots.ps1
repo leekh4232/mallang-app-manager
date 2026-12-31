@@ -75,7 +75,7 @@ function Hash($file) { (Get-FileHash $file).Hash.ToLower() }
 function Commit($text) { git add -A; git commit -qm $text }
 # 원격이 있는 저장소. 받을 것은 다른 사본에서 올려 만든다.
 function Repo($at, $name, $ahead, $behind, $changes, $text = '예제 추가') {
-    $far = "$env:RUNNER_TEMP\far\$at\$name.git"
+    $far = "$env:RUNNER_TEMP\far\$(Split-Path $at -Leaf)\$name.git"
     git init -q --bare -b main $far
     git clone -q $far "$at\$name" 2>$null
     Push-Location "$at\$name"
