@@ -26,6 +26,7 @@ use windows::{
         },
         UI::{
             Accessibility::*,
+            Input::KeyboardAndMouse::IsWindowEnabled,
             WindowsAndMessaging::{CHILDID_SELF, OBJID_CLIENT},
         },
     },
@@ -599,6 +600,33 @@ impl Node {
     }
 }
 
+/// 요소의 속성 하나. 비워 두면 Windows가 기본값을 쓰는데, 사용 가능 여부의 기본값은 "사용 안 함"이다.
+fn value(
+    property: UIA_PROPERTY_ID,
+    name: &str,
+    role: &Role,
+    focused: bool,
+    enabled: bool,
+) -> VARIANT {
+    match property {
+        UIA_NamePropertyId => VARIANT::from(name),
+        UIA_ControlTypePropertyId => VARIANT::from(
+            match role {
+                Role::Button => UIA_ButtonControlTypeId,
+                Role::Item => UIA_ListItemControlTypeId,
+                Role::Check(_) => UIA_CheckBoxControlTypeId,
+            }
+            .0,
+        ),
+        UIA_IsControlElementPropertyId
+        | UIA_IsContentElementPropertyId
+        | UIA_IsKeyboardFocusablePropertyId => VARIANT::from(true),
+        UIA_IsEnabledPropertyId => VARIANT::from(enabled),
+        UIA_HasKeyboardFocusPropertyId => VARIANT::from(focused),
+        _ => VARIANT::default(),
+    }
+}
+
 impl IRawElementProviderSimple_Impl for Node_Impl {
     fn ProviderOptions(&self) -> Result<ProviderOptions> {
         Ok(OPTIONS)
@@ -623,22 +651,10 @@ impl IRawElementProviderSimple_Impl for Node_Impl {
         let Some((name, role, focused)) = found else {
             return Ok(VARIANT::default());
         };
-        Ok(match property {
-            UIA_NamePropertyId => VARIANT::from(&*name),
-            UIA_ControlTypePropertyId => VARIANT::from(
-                match role {
-                    Role::Button => UIA_ButtonControlTypeId,
-                    Role::Item => UIA_ListItemControlTypeId,
-                    Role::Check(_) => UIA_CheckBoxControlTypeId,
-                }
-                .0,
-            ),
-            UIA_IsControlElementPropertyId
-            | UIA_IsContentElementPropertyId
-            | UIA_IsKeyboardFocusablePropertyId => VARIANT::from(true),
-            UIA_HasKeyboardFocusPropertyId => VARIANT::from(focused),
-            _ => VARIANT::default(),
-        })
+        // 알림 창이 떠 있는 동안은 창을 누를 수 없다.
+        // SAFETY: 조회만 한다.
+        let enabled = unsafe { IsWindowEnabled(self.hwnd()) }.as_bool();
+        Ok(value(property, &name, &role, focused, enabled))
     }
 
     fn HostRawElementProvider(&self) -> Result<IRawElementProviderSimple> {
@@ -735,5 +751,20 @@ impl IToggleProvider_Impl for Node_Impl {
             Role::Check(true) => ToggleState_On,
             _ => ToggleState_Off,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 누를_수_있는_요소를_사용할_수_있다고_알린다() {
+        for role in [Role::Button, Role::Item, Role::Check(false)] {
+            for enabled in [true, false] {
+                let answer = value(UIA_IsEnabledPropertyId, "앱 추가", &role, false, enabled);
+                assert_eq!(bool::try_from(&answer).unwrap(), enabled);
+            }
+        }
     }
 }
