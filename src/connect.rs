@@ -588,7 +588,8 @@ mod tests {
         assert_eq!(places.find(exe), [(client, State::Yes)]);
         assert_eq!(places.find(Path::new(OTHER)), [(client, State::Elsewhere)]);
         let text = fs::read_to_string(&file).unwrap();
-        assert!(text.starts_with(before) && text.matches(NAME).count() == 1);
+        let head = format!("[mcp_servers.{NAME}]");
+        assert!(text.starts_with(before) && text.matches(&head).count() == 1);
 
         // 사용자가 손으로 적은 모양도 찾아서 바꾼다.
         let hand = format!(
